@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="mr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="इयत्ता १ ली ते ४ थीसाठी AI आधारित शैक्षणिक सहाय्यक">
+  <title>AI शिक्षक मित्र</title>
+  <style>
+    :root{font-family:system-ui,"Noto Sans Devanagari",sans-serif;color:#172033;background:#f4f7fb}
+    *{box-sizing:border-box}body{margin:0}.wrap{max-width:900px;margin:auto;padding:22px}
+    header{background:linear-gradient(120deg,#0f766e,#2563eb);color:white;padding:28px 22px;border-radius:20px;margin:10px 0 20px}
+    h1{margin:0 0 6px;font-size:30px}header p{margin:0;opacity:.92}
+    .panel{background:white;border:1px solid #e3e8ef;border-radius:16px;padding:20px;margin:14px 0;box-shadow:0 5px 18px #1720330a}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    label{display:block;font-weight:650;margin-bottom:7px}select,input,textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;background:white}
+    textarea{min-height:90px;resize:vertical}.wide{grid-column:1/-1}
+    button{border:0;border-radius:11px;padding:13px 18px;font:inherit;font-weight:700;cursor:pointer;background:#0f766e;color:white}
+    button:disabled{opacity:.55;cursor:wait}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+    .secondary{background:#e8eef7;color:#172033}.result{white-space:pre-wrap;line-height:1.7;overflow-wrap:anywhere}
+    .hint{color:#64748b;font-size:13px}.error{color:#b91c1c}.hidden{display:none}
+    @media(max-width:620px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}.wrap{padding:13px}h1{font-size:25px}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>📚 AI शिक्षक मित्र</h1>
+    <p>इयत्ता १ ली ते ४ थी | शिक्षकांसाठी शैक्षणिक साहित्य निर्मिती</p>
+  </header>
+  <section class="panel">
+    <div class="grid">
+      <div><label for="grade">इयत्ता</label><select id="grade"><option>इयत्ता पहिली</option><option>इयत्ता दुसरी</option><option>इयत्ता तिसरी</option><option>इयत्ता चौथी</option></select></div>
+      <div><label for="subject">विषय</label><select id="subject"><option>मराठी</option><option>गणित</option><option>इंग्रजी</option><option>परिसर अभ्यास</option></select></div>
+      <div class="wide"><label for="tool">शैक्षणिक टूल</label><select id="tool"><option>पाठ नियोजन</option><option>कार्यपत्रिका</option><option>प्रश्नपत्रिका</option><option>अध्ययन स्तर</option><option>मूल्यमापन</option><option>शालेय अहवाल</option></select></div>
+      <div class="wide"><label for="topic">पाठ / घटकाचे नाव</label><input id="topic" maxlength="300" placeholder="उदा. स्वर, बेरीज, माझी शाळा"></div>
+      <div class="wide"><label for="outcome">अध्ययन निष्पत्ती (ऐच्छिक)</label><textarea id="outcome" maxlength="1200" placeholder="अध्ययन निष्पत्ती येथे लिहा..."></textarea></div>
+      <div><label for="level">काठिण्य पातळी</label><select id="level"><option>सोपे</option><option selected>मध्यम</option><option>कठीण</option></select></div>
+      <div><label for="count">प्रश्नसंख्या</label><select id="count"><option>१०</option><option>१५</option><option>२०</option></select></div>
+    </div>
+    <div class="actions"><button id="generate">✨ AI साहित्य तयार करा</button><span id="status" class="hint" role="status"></span></div>
+    <p class="hint">सूचना: विद्यार्थ्यांची वैयक्तिक/संवेदनशील माहिती येथे टाकू नका. तयार साहित्य शिक्षकांनी तपासून वापरावे.</p>
+  </section>
+  <section id="resultPanel" class="panel hidden">
+    <h2>तयार झालेले साहित्य</h2><div id="result" class="result"></div>
+    <div class="actions"><button id="copy" class="secondary">मजकूर कॉपी करा</button><button id="print" class="secondary">प्रिंट / PDF</button></div>
+  </section>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let latest="";
+$("generate").addEventListener("click", async()=>{
+  const btn=$("generate"), status=$("status");
+  btn.disabled=true; status.textContent="AI साहित्य तयार करत आहे...";
+  $("resultPanel").classList.add("hidden");
+  try{
+    const payload={grade:$("grade").value,subject:$("subject").value,tool:$("tool").value,topic:$("topic").value,outcome:$("outcome").value,level:$("level").value,count:$("count").value};
+    const r=await fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    const data=await r.json();
+    if(!r.ok) throw new Error(data.error||"विनंती पूर्ण झाली नाही.");
+    latest=data.text; $("result").textContent=latest; $("resultPanel").classList.remove("hidden"); status.textContent="साहित्य तयार झाले.";
+  }catch(e){status.textContent=e.message;status.className="hint error";}
+  finally{btn.disabled=false;}
+});
+$("copy").addEventListener("click",async()=>{if(latest){await navigator.clipboard.writeText(latest);$("status").textContent="मजकूर कॉपी झाला."; }});
+$("print").addEventListener("click",()=>window.print());
+</script>
+</body></html>
